@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ShieldAlert, Save, Plus, Database, Rocket, Lock, RefreshCw, LogOut, Pencil, XCircle, Eye, EyeOff, Globe, GlobeLock } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 
@@ -46,6 +46,9 @@ export default function AdminPage() {
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
 
   const [formData, setFormData] = useState(EMPTY_FORM);
+  // Le body a "overflow: hidden" (scène 3D) : la page admin défile donc dans
+  // son propre conteneur, qu'on garde en ref pour pouvoir remonter en haut.
+  const scrollRef = useRef<HTMLDivElement>(null);
   const isEditing = formData.id !== null;
 
   // Le mot de passe est désormais vérifié côté serveur (Server Action) : il
@@ -120,7 +123,7 @@ export default function AdminPage() {
       visible: project.visible,
       debloy: project.debloy,
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleCancelEdit = () => setFormData(EMPTY_FORM);
@@ -221,7 +224,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#010103] text-white font-mono p-8 relative overflow-hidden">
+    <div ref={scrollRef} className="h-dvh bg-[#010103] text-white font-mono p-8 relative overflow-y-auto overflow-x-hidden hud-scrollbar">
       <div className="scanline z-0 pointer-events-none" />
 
       <div className="max-w-4xl mx-auto relative z-10">

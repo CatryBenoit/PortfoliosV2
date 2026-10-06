@@ -73,6 +73,7 @@ export default function ProjectPanel({ project, onClose, onNext, onPrev }: Proje
           className={project.debloy ? S.btnPrimary : S.btnPrimaryDisabled}
           disabled={!project.debloy}
           title={project.debloy ? undefined : "Déploiement non disponible pour ce projet"}
+          onClick={() => window.open(`/demo/${encodeURIComponent(project.name)}`, '_blank', 'noopener,noreferrer')}
         >
           <ExternalLink size={14} /> {project.debloy ? "Déployer" : "Indisponible"}
         </button>

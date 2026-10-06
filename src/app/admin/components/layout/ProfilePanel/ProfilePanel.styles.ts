@@ -1,5 +1,5 @@
 // ProfilePanel.styles.ts
-import { MODAL } from "../theme";
+import { GLOW, MODAL, cx } from "../theme";
 
 export const PROFILE_STYLES = {
   // Carcasse de la modale (partagée avec Skills / Contact)
@@ -19,6 +19,10 @@ export const PROFILE_STYLES = {
   avatarIcon: "text-cyan-400 transition-transform group-hover:scale-110",
   avatarOverlay: "absolute inset-0 bg-gradient-to-t from-cyan-500/20 to-transparent",
   avatarRank: "text-[10px] text-cyan-400 font-bold uppercase",
+  cvBtn: cx(
+    "mt-4 flex items-center justify-center gap-2 bg-cyan-600 border border-cyan-400 px-4 py-3 text-[10px] text-white uppercase font-bold tracking-widest transition-all hover:bg-cyan-500",
+    GLOW.sm
+  ),
 
   // Colonne Informations
   infoWrapper: "md:col-span-2 space-y-4",

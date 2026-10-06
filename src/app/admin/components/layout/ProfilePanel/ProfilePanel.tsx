@@ -1,5 +1,5 @@
 "use client";
-import { X, User, MapPin, Terminal } from "lucide-react";
+import { X, User, MapPin, Terminal, Download } from "lucide-react";
 import { PROFILE_STYLES as S } from "./ProfilePanel.styles"; 
 
 export default function ProfilePanel({ onClose }: { onClose: () => void }) {
@@ -31,6 +31,9 @@ export default function ProfilePanel({ onClose }: { onClose: () => void }) {
                <div className={S.avatarOverlay} />
             </div>
             <span className={S.avatarRank}>Benoit Catry</span>
+            <a href="/CV_Catry_Benoit.pdf" download="CV_Catry_Benoit.pdf" className={S.cvBtn}>
+              <Download size={14} /> Télécharger mon CV
+            </a>
           </div>
 
           {/* Bio Text */}

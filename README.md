@@ -1,36 +1,131 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<!-- PORTFOLIO_CONFIG
+system: PRO
+tech: Next.js, TypeScript, Prisma
+color: #22d3ee
+desc: Portfolio personnel en 3D : chaque projet est une planète en orbite, avec panneau d'administration et synchronisation automatique depuis GitHub.
+visible: true
+debloy: true
+-->
 
-## Getting Started
+# 🪐 Galactic Portfolio
 
-First, run the development server:
+Portfolio personnel en 3D sur le thème spatial : chaque projet est une planète en orbite autour d'un soleil, regroupée par système solaire (Pro / Perso / Scolaire). Construit avec **Next.js** et **React Three Fiber**, avec un panneau d'administration pour gérer les projets et une synchronisation automatique depuis GitHub.
+
+## ✨ Fonctionnalités
+
+- **Scène 3D interactive** (Three.js / React Three Fiber) : navigation à la souris, sélection de planète, caméra qui suit l'orbite, effet hyperespace lors des changements de système.
+- **HUD spatial** : filtre par technologie, sélecteur de planètes, panneau de compétences, formulaire de contact.
+- **Accessibilité** : mode épilepsie (désactive l'effet hyperespace) et mode dyslexie (police plus lisible), persistés en `localStorage`.
+- **Panneau admin** (`/admin`, protégé par mot de passe) :
+  - Créer une planète manuellement.
+  - Modifier une planète existante (nom, système, tech, couleur, description, lien GitHub, visibilité, disponibilité du déploiement).
+  - Synchroniser automatiquement les dépôts publics GitHub en planètes.
+- **Visibilité par projet** : un booléen `visible` détermine si le projet apparaît sur le portfolio public — utile pour préparer un projet avant de le publier.
+- **Statut de déploiement** : un booléen `debloy` active ou grise le bouton « Déployer » du panneau projet.
+
+## 🛠️ Stack technique
+
+- [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 19
+- [React Three Fiber](https://docs.pmnd.rs/react-three-fiber) / [drei](https://github.com/pmndrs/drei) / postprocessing
+- [Prisma](https://www.prisma.io) + SQLite
+- Tailwind CSS 4
+- Server Actions pour toutes les opérations serveur (pas d'API routes séparées)
+
+## 📦 Installation
+
+```bash
+npm install
+```
+
+Le script `postinstall` tente d'exécuter `prisma skills sync` (échoue silencieusement si indisponible, ce n'est pas bloquant).
+
+### Variables d'environnement
+
+Copiez `.env.example` en `.env` et complétez-le :
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | Chemin de la base SQLite locale (ex: `file:./SQL.db`, résolu relativement au dossier `prisma/`). |
+| `ADMIN_PASSWORD` | Mot de passe du panneau `/admin`. **Ne jamais préfixer par `NEXT_PUBLIC_`** : il doit rester côté serveur. |
+| `GITHUB_TOKEN` | Personal Access Token GitHub (scope `public_repo` suffit) pour la synchro des dépôts. Reste côté serveur uniquement. |
+| `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` | Clé publique [Web3Forms](https://web3forms.com) pour le formulaire de contact (pas un secret, utilisée côté client). |
+
+### Base de données
+
+```bash
+npx prisma migrate dev
+```
+
+Applique les migrations et génère le client Prisma. En développement, si `ADMIN_PASSWORD` change ou si la base est vide, seule cette commande est nécessaire (pas besoin de seed : la base démarre vide).
+
+### Lancer le serveur de développement
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ouvrez [http://localhost:3000](http://localhost:3000) pour le portfolio public, et [http://localhost:3000/admin](http://localhost:3000/admin) pour l'administration.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🔧 Panneau d'administration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Une fois connecté sur `/admin` :
 
-## Learn More
+- **Forger un projet manuel** : crée une planète « privée » (non liée à un dépôt GitHub).
+- **Planètes en base** : liste tous les projets existants, avec un bouton **Modifier** pour éditer n'importe quel champ (y compris la visibilité et le statut de déploiement) sans passer par la synchro GitHub.
+- **Synchroniser GitHub** : récupère tous les dépôts publics du compte configuré et les transforme en planètes (créées ou mises à jour). La position orbitale d'un projet existant est conservée entre deux synchros.
 
-To learn more about Next.js, take a look at the following resources:
+### Configurer un dépôt GitHub pour la synchro
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Ajoutez un bloc commentaire dans le `README.md` du dépôt à synchroniser :
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```markdown
+<!-- PORTFOLIO_CONFIG
+system: PRO
+tech: Next.js, TypeScript, Prisma
+color: #22d3ee
+desc: Une courte description du projet.
+visible: true
+debloy: true
+-->
+```
 
-## Deploy on Vercel
+Tous les champs sont optionnels et indépendants :
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `system` : `PRO`, `PERSO` ou `SCOLAIRE` (mis en majuscule automatiquement).
+- `tech` : liste de technologies affichée sur la planète.
+- `color` : couleur hexadécimale de l'atmosphère de la planète.
+- `desc` : description affichée dans le panneau projet (sinon, la description du dépôt GitHub est utilisée).
+- `visible` : `true` ou `false` — si absent, la valeur déjà en base n'est **pas** modifiée (donc pas de risque d'écraser un réglage fait depuis l'admin).
+- `debloy` : `true` ou `false` — même logique que `visible`, contrôle l'activation du bouton « Déployer ».
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🐳 Déploiement Docker
+
+Une image est construite et publiée automatiquement sur `ghcr.io/catrybenoit/portfoliov2:latest` à chaque push sur `main` (voir `.github/workflows/docker-publish.yml`).
+
+```bash
+docker run -d \
+  -p 3000:3000 \
+  -e ADMIN_PASSWORD=... \
+  -e GITHUB_TOKEN=... \
+  -v portfolio_db:/app/prisma \
+  ghcr.io/catrybenoit/portfoliov2:latest
+```
+
+Le conteneur exécute `prisma db push` au démarrage pour créer le schéma si la base est absente, sans jamais écraser les données existantes. Montez un volume sur `/app/prisma` pour conserver les données (planètes, messages de contact) entre les redéploiements.
+
+## 📁 Structure du projet
+
+```
+src/app/
+├── page.tsx                 # Portfolio public (scène 3D)
+├── admin/
+│   ├── page.tsx              # Panneau d'administration
+│   └── components/           # HUD, panneaux, scène 3D (Planet, Soleil, HyperSpace...)
+├── actions.ts                 # Server Actions (auth admin, CRUD projets, synchro GitHub)
+└── lib/prisma.ts              # Instance Prisma partagée
+prisma/schema.prisma           # Modèle de données (Project, Message)
+```
+
+## 👤 Auteur
+
+Benoît Catry
