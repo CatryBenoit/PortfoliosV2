@@ -1,10 +1,14 @@
 "use server";
 
 import { createHmac, timingSafeEqual } from "crypto";
+import { unlink } from "fs/promises";
+import path from "path";
 import { cookies } from "next/headers";
 
 import { prisma } from "./lib/prisma"; // Ajustez ce chemin selon où vous avez mis l'instance prisma
 import { layoutOrbits } from "./lib/orbits";
+import { parseSections } from "./lib/sections";
+import { UPLOAD_DIR, UPLOAD_NAME_PATTERN } from "./lib/uploads";
 
 export async function getProjects() {
   try {
@@ -179,6 +183,34 @@ export async function createOrUpdateProject(projectData: any) {
 }
 
 // Liste complète des projets pour la page d'édition admin.
+// Supprime définitivement une planète, ainsi que les images de ses sections
+// (chaque upload a un nom unique : aucune autre planète ne peut les utiliser).
+// Les orbites restantes sont ensuite resserrées.
+export async function deleteProject(id: number) {
+  if (!(await isAdminAuthenticated())) {
+    return { data: null, error: "Non autorisé." };
+  }
+  try {
+    const project = await prisma.project.delete({ where: { id } });
+
+    const imageFiles = parseSections(project.sections)
+      .flatMap((s) => s.images)
+      .map((url) => url.split("/").pop() || "")
+      .filter((name) => UPLOAD_NAME_PATTERN.test(name));
+    await Promise.all(
+      imageFiles.map((name) =>
+        unlink(path.join(UPLOAD_DIR, name)).catch((error) => console.warn(`Image ${name} non supprimée :`, error))
+      )
+    );
+
+    await recalculateOrbitsSafely();
+    return { data: { name: project.name }, error: null };
+  } catch (error) {
+    console.error("Erreur de suppression :", error);
+    return { data: null, error: "La suppression de la planète a échoué." };
+  }
+}
+
 export async function getAllProjectsForAdmin() {
   if (!(await isAdminAuthenticated())) {
     return { data: null, error: "Non autorisé." };

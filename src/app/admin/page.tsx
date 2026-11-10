@@ -1,10 +1,10 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { ShieldAlert, Save, Plus, Database, Rocket, Lock, RefreshCw, LogOut, Pencil, XCircle, Eye, EyeOff, Globe, GlobeLock, CloudDownload, Orbit } from "lucide-react";
+import { ShieldAlert, Save, Plus, Database, Rocket, Lock, RefreshCw, LogOut, Pencil, XCircle, Eye, EyeOff, Globe, GlobeLock, CloudDownload, Orbit, Trash2 } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 
 // 1. On importe nos Server Actions au lieu de Supabase
-import { createOrUpdateProject, checkAdminSession, adminLogin, adminLogout, syncGithubRepos, getAllProjectsForAdmin, recalculateOrbits } from "@/app/actions";
+import { createOrUpdateProject, checkAdminSession, adminLogin, adminLogout, syncGithubRepos, getAllProjectsForAdmin, recalculateOrbits, deleteProject } from "@/app/actions";
 import { parseSections, serializeSections, type ProjectSection } from "@/app/lib/sections";
 import SectionsEditor from "./components/SectionsEditor/SectionsEditor";
 
@@ -133,6 +133,29 @@ export default function AdminPage() {
   };
 
   const handleCancelEdit = () => setFormData(EMPTY_FORM);
+
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const handleDeleteProject = async (project: ProjectRow) => {
+    const fromGithub = project.github_url?.includes("github.com");
+    const warning = fromGithub
+      ? "\n\n⚠️ Ce projet vient de GitHub : une prochaine synchro le recréera. Pour le retirer du portfolio sans le perdre, décochez plutôt « Visible »."
+      : "";
+    if (!confirm(`Supprimer définitivement la planète "${project.name}" ?\n\nSes sections et leurs images seront perdues. Cette action est irréversible.${warning}`)) return;
+
+    setDeletingId(project.id);
+    try {
+      const { error } = await deleteProject(project.id);
+      if (error) throw new Error(error);
+      if (formData.id === project.id) setFormData(EMPTY_FORM);
+      loadProjects();
+    } catch (error) {
+      console.error("Erreur de suppression :", error);
+      alert("❌ Échec de la suppression.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -451,6 +474,14 @@ export default function AdminPage() {
                       className="flex items-center gap-2 bg-cyan-950/40 border border-cyan-400 text-cyan-400 font-bold text-[10px] uppercase px-3 py-2 tracking-widest hover:bg-cyan-400 hover:text-black transition-all"
                     >
                       <Pencil size={12} /> Modifier
+                    </button>
+                    <button
+                      onClick={() => handleDeleteProject(project)}
+                      disabled={deletingId === project.id}
+                      title="Supprimer définitivement cette planète"
+                      className="flex items-center gap-2 bg-red-950/30 border border-red-500/50 text-red-400 font-bold text-[10px] uppercase px-3 py-2 tracking-widest hover:bg-red-500 hover:text-white transition-all disabled:opacity-50"
+                    >
+                      <Trash2 size={12} /> {deletingId === project.id ? "..." : "Supprimer"}
                     </button>
                   </div>
                 </div>
