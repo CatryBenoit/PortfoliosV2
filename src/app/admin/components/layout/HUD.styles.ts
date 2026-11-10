@@ -74,6 +74,9 @@ export const HUD_STYLES = {
   // passer au-dessus de la colonne gauche / du header (z inférieur au leur).
   projectPanelBackdrop: "fixed inset-0 z-[25] pointer-events-auto",
   projectPanelWrapper: "fixed top-1/2 -translate-y-1/2 right-4 md:right-8 z-30 pointer-events-auto",
+  // Mode lecture : panneau centré au-dessus de tout le HUD (footer compris), fond assombri.
+  projectPanelBackdropExpanded: "fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm pointer-events-auto",
+  projectPanelWrapperExpanded: "pointer-events-auto",
 
   // Stats (Sidebar Droite)
   statsBox: cx(

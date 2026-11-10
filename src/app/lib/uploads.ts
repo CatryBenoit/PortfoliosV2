@@ -19,3 +19,24 @@ export const IMAGE_TYPES: Record<string, string> = {
 // Nom généré côté serveur (hex aléatoire + extension connue) : ce motif
 // strict suffit à bloquer toute tentative de "../" lors de la lecture.
 export const UPLOAD_NAME_PATTERN = /^[a-f0-9]{32}\.(png|jpg|webp|gif)$/;
+
+// ---------------------------------------------------------------------------
+// Pièces jointes du formulaire de contact
+//
+// Envoyées par n'importe quel visiteur : rangées à part, jamais servies
+// publiquement (téléchargement réservé à l'admin connecté, voir
+// /api/contact/attachments/[file]), en dehors de /public et du dossier images.
+// ---------------------------------------------------------------------------
+export const ATTACHMENT_DIR = process.env.ATTACHMENT_DIR || path.join(process.cwd(), "prisma", "contact-attachments");
+
+export const MAX_ATTACHMENTS = 3;
+
+export const ATTACHMENT_TYPES: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+};
+
+export const ATTACHMENT_NAME_PATTERN = /^[a-f0-9]{32}\.(pdf|png|jpg|webp|docx)$/;

@@ -52,3 +52,4 @@ prisma/*.db-journal
 
 # images uploadées depuis l'admin (sections de projet)
 prisma/uploads
+prisma/contact-attachments

@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 
 import { prisma } from "./lib/prisma"; // Ajustez ce chemin selon où vous avez mis l'instance prisma
+import { layoutOrbits } from "./lib/orbits";
 
 export async function getProjects() {
   try {
@@ -94,6 +95,52 @@ async function upsertProject(projectData: any) {
   });
 }
 
+// Recalcule et enregistre les orbites de toutes les planètes VISIBLES,
+// système par système (PRO / PERSO / SCOLAIRE sont des scènes séparées).
+// Les planètes masquées ne prennent pas de couloir : publier ou masquer un
+// projet resserre donc automatiquement les autres. L'ordre (rayon actuel) et
+// l'angle de chaque planète sont conservés, seul l'espacement change.
+async function recalculateVisibleOrbits() {
+  const visible = await prisma.project.findMany({
+    where: { visible: true },
+    select: { id: true, system: true, pos_x: true, pos_y: true, pos_z: true },
+  });
+
+  const bySystem = new Map<string, typeof visible>();
+  for (const p of visible) bySystem.set(p.system, [...(bySystem.get(p.system) || []), p]);
+
+  const updates = [...bySystem.values()]
+    .flatMap((planets) => layoutOrbits(planets.map((p) => ({ ...p, pos: [p.pos_x, p.pos_y, p.pos_z] as [number, number, number] }))))
+    .filter((p) => Math.abs(p.pos[0] - p.pos_x) > 1e-6 || Math.abs(p.pos[2] - p.pos_z) > 1e-6)
+    .map((p) => prisma.project.update({ where: { id: p.id }, data: { pos_x: p.pos[0], pos_z: p.pos[2] } }));
+
+  await prisma.$transaction(updates);
+  return { planets: visible.length, moved: updates.length };
+}
+
+// Appelé après chaque écriture : un échec du recalcul ne doit pas faire
+// échouer l'enregistrement lui-même (le client recalcule aussi à l'affichage).
+async function recalculateOrbitsSafely() {
+  try {
+    await recalculateVisibleOrbits();
+  } catch (error) {
+    console.error("Erreur de recalcul des orbites :", error);
+  }
+}
+
+// Bouton "Recalculer les orbites" de l'admin.
+export async function recalculateOrbits() {
+  if (!(await isAdminAuthenticated())) {
+    return { data: null, error: "Non autorisé." };
+  }
+  try {
+    return { data: await recalculateVisibleOrbits(), error: null };
+  } catch (error) {
+    console.error("Erreur de recalcul des orbites :", error);
+    return { data: null, error: "Le recalcul des orbites a échoué." };
+  }
+}
+
 // Récupère uniquement les infos nécessaires pour la synchro GitHub
 export async function getExistingProjectsForSync() {
   if (!(await isAdminAuthenticated())) {
@@ -123,6 +170,7 @@ export async function createOrUpdateProject(projectData: any) {
     const project = id
       ? await prisma.project.update({ where: { id }, data })
       : await upsertProject(data);
+    await recalculateOrbitsSafely();
     return { data: project, error: null };
   } catch (error) {
     console.error("Erreur de forge :", error);
@@ -267,6 +315,7 @@ export async function syncGithubRepos(mode: "all" | "new" = "all") {
       }
     }
 
+    await recalculateOrbitsSafely();
     return { data: { createdCount, updatedCount, skippedCount }, error: null };
   } catch (error) {
     console.error("Erreur de synchronisation GitHub :", error);

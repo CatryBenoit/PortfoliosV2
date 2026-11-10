@@ -14,7 +14,9 @@ Portfolio personnel en 3D sur le thème spatial : chaque projet est une planète
 ## ✨ Fonctionnalités
 
 - **Scène 3D interactive** (Three.js / React Three Fiber) : navigation à la souris, sélection de planète, caméra qui suit l'orbite, effet hyperespace lors des changements de système.
-- **HUD spatial** : filtre par technologie, sélecteur de planètes, panneau de compétences, formulaire de contact.
+- **HUD spatial** : filtre par technologie, sélecteur de planètes, panneau de compétences, formulaire de contact (avec jusqu'à 3 pièces jointes), bouton de téléchargement du CV.
+- **Panneau projet** : sections détaillées avec images, visionneuse plein écran (flèches ← →, Échap) et mode lecture qui centre le panneau en grand.
+- **Orbites sans collision** : chaque planète reçoit son propre couloir d'orbite, calculé à partir de sa taille et de celle de sa lune ; le rayon saisi dans l'admin ne sert qu'à l'ordre (plus petit = plus proche du soleil). Les orbites des planètes **visibles** sont recalculées et enregistrées, système par système, après chaque enregistrement ou synchro GitHub (bouton « Recalculer les orbites » pour forcer).
 - **Accessibilité** : mode épilepsie (désactive l'effet hyperespace) et mode dyslexie (police plus lisible), persistés en `localStorage`.
 - **Panneau admin** (`/admin`, protégé par mot de passe) :
   - Créer une planète manuellement.
@@ -113,7 +115,9 @@ docker run -d \
   ghcr.io/catrybenoit/portfoliov2:latest
 ```
 
-Le conteneur exécute `prisma db push` au démarrage pour créer le schéma si la base est absente, sans jamais écraser les données existantes. Montez un volume sur `/app/prisma` pour conserver les données (planètes, messages de contact, images des sections) entre les redéploiements.
+Le conteneur exécute `prisma db push` au démarrage pour créer le schéma si la base est absente, sans jamais écraser les données existantes. Montez un volume sur `/app/prisma` pour conserver les données (planètes, messages de contact, images des sections, pièces jointes de contact) entre les redéploiements.
+
+Les pièces jointes du formulaire de contact ne passent pas par Web3Forms (fonction payante) : elles sont stockées dans `prisma/contact-attachments/` (modifiable via `ATTACHMENT_DIR`) et le mail reçu contient des liens de téléchargement qui ne fonctionnent qu'une fois connecté sur `/admin`.
 
 ## 📁 Structure du projet
 

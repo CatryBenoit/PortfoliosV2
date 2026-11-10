@@ -34,6 +34,15 @@ export const CONTACT_STYLES = {
     "bg-transparent border-none outline-none text-white caret-cyan-400 w-full text-sm font-medium uppercase resize-none placeholder:text-slate-500",
   textareaIcon: "text-slate-400 mr-3 mt-1 group-focus-within:text-cyan-400",
 
+  // Pièces jointes
+  attachmentList: "space-y-2 mb-2",
+  attachmentItem: "flex items-center gap-3 border border-slate-700 bg-black/30 px-3 py-2 text-xs text-white",
+  attachmentName: "flex-1 min-w-0 truncate",
+  attachmentSize: "text-slate-400 shrink-0",
+  attachmentRemove: "p-1 text-slate-400 hover:text-red-400 hover:bg-red-500/20 transition-all cursor-pointer shrink-0",
+  attachmentDrop:
+    "flex items-center justify-center gap-2 border-2 border-dashed border-slate-700 p-3 text-[10px] sm:text-xs text-slate-400 uppercase tracking-widest cursor-pointer transition-all hover:border-cyan-400 hover:text-cyan-400 text-center",
+
   // Bouton de soumission principal
   submitBtn: cx(
     "w-full bg-cyan-500 py-3 mt-2 text-white font-bold uppercase tracking-[0.3em] transition-all duration-300 flex items-center justify-center gap-3 cursor-pointer",

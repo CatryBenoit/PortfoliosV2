@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Shield, User, Rocket, Satellite, Menu, X, Download } from "lucide-react";
 import ProjectPanel from "./ProjectPanel/ProjectPanel";
 import ContactForm from "./Contact/ContactForm";
@@ -42,9 +42,14 @@ export default function HUD({
 }: HUDProps) {
   const [activeTab, setActiveTab] = useState<TabType>("none");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Mode lecture du panneau projet : conservé en passant d'un projet à
+  // l'autre (flèches), réinitialisé quand plus aucun projet n'est ouvert.
+  const [projectExpanded, setProjectExpanded] = useState(false);
+  const toggleProjectExpanded = useCallback(() => setProjectExpanded((v) => !v), []);
 
   useEffect(() => {
     if (activeProject) { setActiveTab("none"); setMobileMenuOpen(false); }
+    else setProjectExpanded(false);
   }, [activeProject]);
 
   const closeAll = () => {
@@ -187,10 +192,21 @@ export default function HUD({
       </div>
 
       {/* ================= 4. PANNEAU PROJET (DROITE) ================= */}
+      {/* En mode lecture, un clic sur le fond réduit le panneau au lieu de le fermer. */}
       {activeProject && activeTab === "none" && (
-        <div className={S.projectPanelBackdrop} onClick={onClose}>
-          <div className={S.projectPanelWrapper} onClick={(e) => e.stopPropagation()}>
-            <ProjectPanel project={activeProject} onClose={onClose} onNext={onNext} onPrev={onPrev} />
+        <div
+          className={projectExpanded ? S.projectPanelBackdropExpanded : S.projectPanelBackdrop}
+          onClick={projectExpanded ? toggleProjectExpanded : onClose}
+        >
+          <div className={projectExpanded ? S.projectPanelWrapperExpanded : S.projectPanelWrapper} onClick={(e) => e.stopPropagation()}>
+            <ProjectPanel
+              project={activeProject}
+              onClose={onClose}
+              onNext={onNext}
+              onPrev={onPrev}
+              expanded={projectExpanded}
+              onToggleExpand={toggleProjectExpanded}
+            />
           </div>
         </div>
       )}
@@ -213,7 +229,8 @@ export default function HUD({
 
     </div>
 {/* ================= 6. FOOTER ================= */}
-      <footer className={S.footer}>
+      {/* Masqué en mode lecture : il est hors du calque du HUD et passerait par-dessus le panneau. */}
+      <footer className={`${S.footer} ${projectExpanded ? "hidden" : ""}`}>
         <div className={S.footerLeftBox}>
           <div className={S.pulsingDot} />
           <span>BELFORT_SECTOR<span className={S.footerCoords}> // 47.63°N 6.86°E</span></span>

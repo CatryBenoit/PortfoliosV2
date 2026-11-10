@@ -4,6 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import { Html, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
+import { getMoonConfig } from "@/app/lib/orbits";
+
 const TEXTURE_PATHS = [
   "/textures/Planet/2k_ceres_fictional.jpg",
   "/textures/Planet/2k_eris_fictional.jpg",
@@ -30,18 +32,13 @@ export default function Planete({ project, isActive, onClick }: any) {
   
   const moonRef = useRef<THREE.Mesh>(null);
   
-  const moonConfig = useMemo(() => {
-    const hasMoon = Math.random() > 0.7;
-    if (!hasMoon) return null;
-
-    return {
-      size: 0.1 + Math.random() * 0.2,     
-      distance: 2.2 + Math.random() * 1.5,   // Distance par rapport à la planète
-      speed: (Math.random() > 0.5 ? 1 : -1) * (0.5 + Math.random()), // Vitesse et sens de rotation
-      color: new THREE.Color().setHSL(0, 0, 0.3 + Math.random() * 0.4), // Nuance de gris aléatoire
-      startAngle: Math.random() * Math.PI * 2
-    };
-  }, []);
+  // Lune déterministe (dérivée de l'id) : layoutOrbits() connaît ainsi sa
+  // portée exacte pour espacer les orbites sans risque de collision.
+  const moonConfig = useMemo(() => getMoonConfig(project.id), [project.id]);
+  const moonColor = useMemo(
+    () => (moonConfig ? new THREE.Color().setHSL(0, 0, moonConfig.lightness) : null),
+    [moonConfig]
+  );
 
   const currentMoonAngle = useRef(moonConfig?.startAngle || 0);
 
@@ -50,7 +47,7 @@ export default function Planete({ project, isActive, onClick }: any) {
   }, []);
 
     const randomTexturePathMoon = useMemo(() => {
-    return TEXTURE_PATHS[Math.floor(Math.random() * TEXTURE_PATHS_MOON.length)];
+    return TEXTURE_PATHS_MOON[Math.floor(Math.random() * TEXTURE_PATHS_MOON.length)];
   }, []);
 
   const texture = useTexture(randomTexturePath);
@@ -142,7 +139,7 @@ export default function Planete({ project, isActive, onClick }: any) {
               <sphereGeometry args={[moonConfig.size, 16, 16]} />
               <meshStandardMaterial 
                 map={textureMoon}
-                color={moonConfig.color} 
+                color={moonColor!} 
                 roughness={0.9} 
                 metalness={0} 
               />

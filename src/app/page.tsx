@@ -7,6 +7,7 @@ import { Filter, MousePointerClick, Radar, Satellite, X } from "lucide-react";
 import * as THREE from "three";
 
 import { getProjects } from "@/app/actions";
+import { layoutOrbits } from "@/app/lib/orbits";
 
 import HUD from "./admin/components/layout/HUD";
 import Soleil from "./admin/components/canvas/Soleil/Soleil";
@@ -14,45 +15,6 @@ import Planete from "./admin/components/canvas/Planet/Planet";
 import HyperSpace from "./admin/components/canvas/HyperSpace/HyperSpace";
 
 type SystemKey = "PRO" | "PERSO" | "SCOLAIRE";
-
-// Écarte les planètes dont les orbites (rayon + angle) les placent trop près
-// les unes des autres, pour éviter qu'elles ne se chevauchent visuellement.
-// On ne touche qu'à l'angle (jamais au rayon) pour garder les anneaux d'orbite
-// intacts, et le résultat est déterministe (aucun aléatoire) pour ne pas
-// "sauter" d'une position à l'autre à chaque rendu.
-function spreadPlanets<T extends { pos: [number, number, number] }>(planets: T[]): T[] {
-  const MIN_DISTANCE = 3.5;
-  const ANGLE_STEP = 0.5;
-  const MAX_ATTEMPTS = 24;
-
-  const polar = planets.map((p) => ({
-    ref: p,
-    radius: Math.sqrt(p.pos[0] ** 2 + p.pos[2] ** 2),
-    angle: Math.atan2(p.pos[2], p.pos[0]),
-  }));
-
-  for (let i = 1; i < polar.length; i++) {
-    const current = polar[i];
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      const x = Math.cos(current.angle) * current.radius;
-      const z = Math.sin(current.angle) * current.radius;
-
-      const hasConflict = polar.slice(0, i).some((other) => {
-        const ox = Math.cos(other.angle) * other.radius;
-        const oz = Math.sin(other.angle) * other.radius;
-        return Math.hypot(x - ox, z - oz) < MIN_DISTANCE;
-      });
-
-      if (!hasConflict) break;
-      current.angle += ANGLE_STEP;
-    }
-  }
-
-  return polar.map(({ ref, radius, angle }) => ({
-    ...ref,
-    pos: [Math.cos(angle) * radius, ref.pos[1], Math.sin(angle) * radius] as [number, number, number],
-  }));
-}
 
 // Décalage caméra utilisé pour cadrer une planète sélectionnée.
 const CAMERA_RADIAL_PULLBACK = 9; // recule la caméra vers l'extérieur de l'orbite (jamais côté étoile)
@@ -231,8 +193,15 @@ export default function Home() {
       }
       return p.system === currentSystem;
     });
-    return spreadPlanets(filtered);
+    return layoutOrbits(filtered);
   }, [allProjects, selectedTech, currentSystem]);
+
+  // Les orbites s'éloignent avec le nombre de planètes : le zoom arrière
+  // maximal suit pour qu'on puisse toujours voir tout le système.
+  const maxCameraDistance = useMemo(() => {
+    const outerRadius = Math.max(0, ...currentPlanets.map((p) => Math.hypot(p.pos[0], p.pos[2])));
+    return Math.max(40, outerRadius * 1.8);
+  }, [currentPlanets]);
 
   const handleTechChange = (tech: string) => {
     if (tech === selectedTech || isJumping) return;
@@ -365,7 +334,7 @@ export default function Home() {
 
       <div className="absolute top-0 left-0 w-full h-full z-0">
         <Canvas camera={{ position: [0, 8, 20], fov: 45, far: 15000 }} onPointerMissed={() => setActiveProject(null)} style={{ width: "100%", height: "100%" }}>
-          <OrbitControls ref={controlsRef} makeDefault enablePan={false} minDistance={8} maxDistance={40} enabled={!activeProject && !isJumping} />
+          <OrbitControls ref={controlsRef} makeDefault enablePan={false} minDistance={8} maxDistance={maxCameraDistance} enabled={!activeProject && !isJumping} />
           <ambientLight intensity={0.2} />
           <fog attach="fog" args={["#010103", 50, 800]} />
           <Stars radius={100} depth={50} count={7000} factor={4} saturation={0} fade speed={isJumping && !reducedMotion ? 25 : 1.5} />

@@ -1,10 +1,10 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { ShieldAlert, Save, Plus, Database, Rocket, Lock, RefreshCw, LogOut, Pencil, XCircle, Eye, EyeOff, Globe, GlobeLock, CloudDownload } from "lucide-react";
+import { ShieldAlert, Save, Plus, Database, Rocket, Lock, RefreshCw, LogOut, Pencil, XCircle, Eye, EyeOff, Globe, GlobeLock, CloudDownload, Orbit } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 
 // 1. On importe nos Server Actions au lieu de Supabase
-import { createOrUpdateProject, checkAdminSession, adminLogin, adminLogout, syncGithubRepos, getAllProjectsForAdmin } from "@/app/actions";
+import { createOrUpdateProject, checkAdminSession, adminLogin, adminLogout, syncGithubRepos, getAllProjectsForAdmin, recalculateOrbits } from "@/app/actions";
 import { parseSections, serializeSections, type ProjectSection } from "@/app/lib/sections";
 import SectionsEditor from "./components/SectionsEditor/SectionsEditor";
 
@@ -45,6 +45,7 @@ export default function AdminPage() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isSyncing, setIsSyncing] = useState<"all" | "new" | null>(null);
+  const [isRecalculating, setIsRecalculating] = useState(false);
 
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
@@ -173,6 +174,23 @@ export default function AdminPage() {
     }
   };
 
+  // Les orbites sont déjà recalculées après chaque enregistrement / synchro ;
+  // ce bouton sert à forcer un recalcul (ex : après une modif directe en base).
+  const handleRecalculateOrbits = async () => {
+    setIsRecalculating(true);
+    try {
+      const { data, error } = await recalculateOrbits();
+      if (error || !data) throw new Error(error || "Réponse vide");
+      alert(`🪐 Orbites recalculées !\n\nPlanètes visibles : ${data.planets}\nPlanètes déplacées : ${data.moved}`);
+      loadProjects();
+    } catch (error) {
+      console.error("Erreur de recalcul :", error);
+      alert("❌ Échec du recalcul des orbites.");
+    } finally {
+      setIsRecalculating(false);
+    }
+  };
+
   const handleGithubSync = async (mode: "all" | "new") => {
     if (mode === "all" && !confirm("Synchroniser TOUS les dépôts ?\n\nLes planètes existantes seront mises à jour depuis GitHub (système, tech, couleur, description). Les sections détaillées sont conservées.")) return;
     setIsSyncing(mode);
@@ -270,6 +288,15 @@ export default function AdminPage() {
               {isSyncing === "all" ? "SCAN_EN_COURS..." : "Tout synchroniser"}
             </button>
             <button
+              onClick={handleRecalculateOrbits}
+              disabled={isRecalculating}
+              title="Réespace les orbites des planètes visibles pour qu'elles ne se percutent jamais (fait aussi automatiquement à chaque enregistrement)"
+              className="flex items-center gap-2 bg-cyan-950/40 border-2 border-cyan-400 text-cyan-400 font-bold text-xs uppercase px-4 py-2.5 tracking-widest hover:bg-cyan-400 hover:text-black transition-all disabled:opacity-50"
+            >
+              <Orbit size={14} className={isRecalculating ? "animate-spin" : ""} />
+              {isRecalculating ? "CALCUL_EN_COURS..." : "Recalculer les orbites"}
+            </button>
+            <button
               onClick={handleLogout}
               className="flex items-center gap-2 bg-red-950/30 border-2 border-red-500/50 text-red-400 font-bold text-xs uppercase px-4 py-2.5 tracking-widest hover:bg-red-500 hover:text-white transition-all"
             >
@@ -307,8 +334,9 @@ export default function AdminPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] text-cyan-400 uppercase tracking-widest font-bold">Rayon Orbital (6 à 25)</label>
-                  <input type="number" name="posZ" required value={formData.posZ} onChange={handleChange} min="6" max="25" className="w-full bg-black/50 border border-cyan-500/30 p-2 text-sm text-white focus:border-cyan-400 outline-none transition-all" />
+                  <label className="text-[10px] text-cyan-400 uppercase tracking-widest font-bold">Rayon Orbital (ordre)</label>
+                  <input type="number" name="posZ" required value={formData.posZ} onChange={handleChange} min="0" step="0.1" className="w-full bg-black/50 border border-cyan-500/30 p-2 text-sm text-white focus:border-cyan-400 outline-none transition-all" />
+                  <p className="text-[10px] text-white/40">Sert à l&apos;ordre : plus petit = plus proche du soleil (ex : 11 pour placer entre 8.3 et 14). À l&apos;enregistrement, les orbites des planètes visibles sont recalculées pour éviter toute collision.</p>
                 </div>
               </div>
 
@@ -334,7 +362,7 @@ export default function AdminPage() {
 
               <div className="space-y-2">
                 <label className="text-[10px] text-cyan-400 uppercase tracking-widest font-bold block">Sections détaillées (Analyse, Pourquoi, Limites...)</label>
-                <SectionsEditor sections={formData.sections} onChange={(sections) => setFormData({ ...formData, sections })} />
+                <SectionsEditor sections={formData.sections} onChange={(update) => setFormData((f) => ({ ...f, sections: update(f.sections) }))} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -379,7 +407,7 @@ export default function AdminPage() {
             </div>
             <div className="space-y-2 text-xs text-white/70 font-mono">
               <p>&gt; TECH: <span className="text-white">{formData.tech || "..."}</span></p>
-              <p>&gt; DISTANCE: <span className="text-white">{formData.posZ} Unités</span></p>
+              <p>&gt; RAYON: <span className="text-white">{formData.posZ}</span></p>
               <p>&gt; GITHUB: <span className="text-xs break-all text-cyan-400">{formData.github_url ? "LIEN_DÉTECTÉ" : "AUCUN"}</span></p>
             </div>
           </div>
@@ -407,7 +435,7 @@ export default function AdminPage() {
                     <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: project.color }} />
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-white truncate">{project.name}</div>
-                      <div className="text-[10px] text-cyan-400/70 tracking-widest uppercase">{project.system} · {project.tech}</div>
+                      <div className="text-[10px] text-cyan-400/70 tracking-widest uppercase">{project.system} · R {Math.hypot(project.pos_x, project.pos_z).toFixed(1)} · {project.tech}</div>
                     </div>
                   </div>
 
