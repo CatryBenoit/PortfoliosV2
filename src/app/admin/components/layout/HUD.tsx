@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Shield, User, Rocket, Satellite, Menu, X } from "lucide-react";
+import { Shield, User, Rocket, Satellite, Menu, X, Download } from "lucide-react";
 import ProjectPanel from "./ProjectPanel/ProjectPanel";
 import ContactForm from "./Contact/ContactForm";
 import ProfilePanel from "./ProfilePanel/ProfilePanel";
@@ -16,6 +16,7 @@ interface Project {
   description: string;
   github_url: string;
   debloy?: boolean;
+  sections?: string | null;
 }
 
 interface HUDProps {
@@ -96,6 +97,14 @@ export default function HUD({
               {btn.label}
             </button>
           ))}
+          {/* Téléchargement direct du CV, accessible depuis n'importe quel écran */}
+          <a
+            href="/CV_Catry_Benoit.pdf"
+            download="CV_Catry_Benoit.pdf"
+            className={`${S.navBtnBase} ${S.navBtnInactive} ${S.navCvBtn}`}
+          >
+            <Download size={16} className="shrink-0" /> CV
+          </a>
         </nav>
       </header>
 

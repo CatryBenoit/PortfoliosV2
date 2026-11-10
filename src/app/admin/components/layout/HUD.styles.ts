@@ -21,6 +21,8 @@ export const HUD_STYLES = {
   navBtnBase: BUTTON.navBase,
   navBtnActive: BUTTON.navActive,
   navBtnInactive: BUTTON.navInactive,
+  // Le lien CV réutilise le style des boutons de nav, en plus compact.
+  navCvBtn: "!min-w-0 flex items-center gap-2 text-cyan-300",
 
   // Bouton hamburger : ouvre/ferme la colonne gauche sur mobile uniquement.
   mobileMenuToggle: cx("fixed top-4 left-4 z-40 lg:hidden p-2.5 pointer-events-auto", panelFrame("sm")),

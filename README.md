@@ -72,7 +72,9 @@ Une fois connecté sur `/admin` :
 
 - **Forger un projet manuel** : crée une planète « privée » (non liée à un dépôt GitHub).
 - **Planètes en base** : liste tous les projets existants, avec un bouton **Modifier** pour éditer n'importe quel champ (y compris la visibilité et le statut de déploiement) sans passer par la synchro GitHub.
-- **Synchroniser GitHub** : récupère tous les dépôts publics du compte configuré et les transforme en planètes (créées ou mises à jour). La position orbitale d'un projet existant est conservée entre deux synchros.
+- **Sections détaillées** : dans le formulaire d'un projet, ajoutez autant de sections que voulu (raccourcis Contexte, Analyse, Pourquoi ce projet, Limites… ou titre libre), réordonnables, chacune avec du texte (ligne vide = nouveau paragraphe) et une image optionnelle (PNG/JPG/WEBP/GIF, 5 Mo max). Les images sont stockées dans `prisma/uploads/` (modifiable via `UPLOAD_DIR`) et servies par `/api/uploads/...`.
+- **Importer nouveaux projets** : ajoute uniquement les dépôts GitHub absents de la base, sans modifier les planètes existantes.
+- **Tout synchroniser** : récupère tous les dépôts publics du compte configuré et les transforme en planètes (créées ou mises à jour). La position orbitale et les sections détaillées d'un projet existant sont conservées entre deux synchros.
 
 ### Configurer un dépôt GitHub pour la synchro
 
@@ -111,7 +113,7 @@ docker run -d \
   ghcr.io/catrybenoit/portfoliov2:latest
 ```
 
-Le conteneur exécute `prisma db push` au démarrage pour créer le schéma si la base est absente, sans jamais écraser les données existantes. Montez un volume sur `/app/prisma` pour conserver les données (planètes, messages de contact) entre les redéploiements.
+Le conteneur exécute `prisma db push` au démarrage pour créer le schéma si la base est absente, sans jamais écraser les données existantes. Montez un volume sur `/app/prisma` pour conserver les données (planètes, messages de contact, images des sections) entre les redéploiements.
 
 ## 📁 Structure du projet
 

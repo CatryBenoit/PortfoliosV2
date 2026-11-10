@@ -1,5 +1,7 @@
 "use client";
+import { useMemo } from "react";
 import { Activity, ChevronLeft, ChevronRight, X, Code, ExternalLink } from "lucide-react";
+import { parseSections } from "@/app/lib/sections";
 import { PROJECT_STYLES as S } from "./ProjectPanel.styles";
 
 interface Project {
@@ -8,6 +10,7 @@ interface Project {
   description: string;
   github_url: string;
   debloy?: boolean;
+  sections?: string | null;
 }
 
 interface ProjectPanelProps {
@@ -18,6 +21,8 @@ interface ProjectPanelProps {
 }
 
 export default function ProjectPanel({ project, onClose, onNext, onPrev }: ProjectPanelProps) {
+  const sections = useMemo(() => parseSections(project.sections), [project.sections]);
+
   return (
     <div className={S.container}>
 
@@ -62,6 +67,25 @@ export default function ProjectPanel({ project, onClose, onNext, onPrev }: Proje
             {project.description}
           </p>
         </div>
+
+        {/* SECTIONS LIBRES (Analyse, Pourquoi, Limites...) */}
+        {sections.map((section) => (
+          <section key={section.id} className={S.section}>
+            {section.title && <h3 className={S.sectionTitle}>{section.title}</h3>}
+            {section.content
+              .split(/\n\s*\n/)
+              .filter((paragraph) => paragraph.trim())
+              .map((paragraph, i) => (
+                <p key={i} className={S.sectionText}>{paragraph}</p>
+              ))}
+            {section.image && (
+              <a href={section.image} target="_blank" rel="noopener noreferrer" className={S.sectionImageLink}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- image uploadée à l'exécution, servie par /api/uploads */}
+                <img src={section.image} alt={section.title || project.name} loading="lazy" className={S.sectionImage} />
+              </a>
+            )}
+          </section>
+        ))}
       </div>
 
       {/* ACTIONS */}

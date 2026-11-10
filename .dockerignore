@@ -13,3 +13,6 @@ README.md
 # contact) et ne doit pas finir dans l'image ni dans le contexte de build.
 *.db
 *.db-journal
+
+# Images uploadées depuis l'admin : elles vivent dans le volume, pas dans l'image.
+prisma/uploads

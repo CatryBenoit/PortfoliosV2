@@ -20,6 +20,9 @@ model Project {
   pos_y       Float
   pos_z       Float
   description String?
+  // Sections libres du projet (Analyse, Pourquoi, Limites...) stockées en JSON :
+  // [{ "id": "...", "title": "...", "content": "...", "image": "/api/uploads/..." }]
+  sections    String?
   github_url  String?
   visible     Boolean  @default(false)
   debloy      Boolean  @default(false)

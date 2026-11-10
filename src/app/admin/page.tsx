@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { ShieldAlert, Save, Plus, Database, Rocket, Lock, RefreshCw, LogOut, Pencil, XCircle, Eye, EyeOff, Globe, GlobeLock } from "lucide-react";
+import { ShieldAlert, Save, Plus, Database, Rocket, Lock, RefreshCw, LogOut, Pencil, XCircle, Eye, EyeOff, Globe, GlobeLock, CloudDownload } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 
 // 1. On importe nos Server Actions au lieu de Supabase
 import { createOrUpdateProject, checkAdminSession, adminLogin, adminLogout, syncGithubRepos, getAllProjectsForAdmin } from "@/app/actions";
+import { parseSections, serializeSections, type ProjectSection } from "@/app/lib/sections";
+import SectionsEditor from "./components/SectionsEditor/SectionsEditor";
 
 type ProjectRow = {
   id: number;
@@ -16,6 +18,7 @@ type ProjectRow = {
   pos_y: number;
   pos_z: number;
   description: string | null;
+  sections: string | null;
   github_url: string | null;
   visible: boolean;
   debloy: boolean;
@@ -29,6 +32,7 @@ const EMPTY_FORM = {
   color: "#3b82f6",
   posZ: "10",
   description: "",
+  sections: [] as ProjectSection[],
   github_url: "",
   visible: false,
   debloy: false,
@@ -40,7 +44,7 @@ export default function AdminPage() {
   const [inputPassword, setInputPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [isSyncing, setIsSyncing] = useState<"all" | "new" | null>(null);
 
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(false);
@@ -119,6 +123,7 @@ export default function AdminPage() {
       color: project.color,
       posZ: Math.hypot(project.pos_x, project.pos_z).toFixed(1),
       description: project.description || "",
+      sections: parseSections(project.sections),
       github_url: project.github_url || "",
       visible: project.visible,
       debloy: project.debloy,
@@ -149,6 +154,7 @@ export default function AdminPage() {
         pos_y: 0,
         pos_z: posZ,
         description: formData.description,
+        sections: serializeSections(formData.sections),
         github_url: formData.github_url,
         visible: formData.visible,
         debloy: formData.debloy,
@@ -167,21 +173,26 @@ export default function AdminPage() {
     }
   };
 
-  const handleGithubSync = async () => {
-    setIsSyncing(true);
+  const handleGithubSync = async (mode: "all" | "new") => {
+    if (mode === "all" && !confirm("Synchroniser TOUS les dépôts ?\n\nLes planètes existantes seront mises à jour depuis GitHub (système, tech, couleur, description). Les sections détaillées sont conservées.")) return;
+    setIsSyncing(mode);
     try {
       // Toute la synchro (appels GitHub + token) tourne désormais côté
       // serveur : le navigateur ne voit jamais le token GitHub.
-      const { data, error } = await syncGithubRepos();
+      const { data, error } = await syncGithubRepos(mode);
       if (error || !data) throw new Error(error || "Réponse vide");
 
-      alert(`📡 Synchro terminée !\n\n🆕 Créés : ${data.createdCount}\n🔄 Mis à jour : ${data.updatedCount}`);
-      window.location.reload();
+      alert(
+        mode === "new"
+          ? `📡 Import terminé !\n\n🆕 Nouveaux projets : ${data.createdCount}\n⏭️ Déjà en base (non modifiés) : ${data.skippedCount}`
+          : `📡 Synchro terminée !\n\n🆕 Créés : ${data.createdCount}\n🔄 Mis à jour : ${data.updatedCount}`
+      );
+      loadProjects();
     } catch (error) {
       console.error("Erreur de synchronisation :", error);
       alert("❌ Échec de la synchronisation GitHub.");
     } finally {
-      setIsSyncing(false);
+      setIsSyncing(null);
     }
   };
 
@@ -239,14 +250,24 @@ export default function AdminPage() {
             </h1>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
-              onClick={handleGithubSync}
-              disabled={isSyncing}
+              onClick={() => handleGithubSync("new")}
+              disabled={isSyncing !== null}
+              title="Ajoute uniquement les dépôts GitHub absents de la base, sans modifier les planètes existantes"
+              className="flex items-center gap-2 bg-cyan-500 border-2 border-cyan-400 text-black font-bold text-xs uppercase px-4 py-2.5 tracking-widest hover:bg-cyan-400 transition-all disabled:opacity-50"
+            >
+              <CloudDownload size={14} className={isSyncing === "new" ? "animate-pulse" : ""} />
+              {isSyncing === "new" ? "SCAN_EN_COURS..." : "Importer nouveaux projets"}
+            </button>
+            <button
+              onClick={() => handleGithubSync("all")}
+              disabled={isSyncing !== null}
+              title="Crée les nouveaux dépôts ET met à jour toutes les planètes existantes depuis GitHub"
               className="flex items-center gap-2 bg-cyan-950/40 border-2 border-cyan-400 text-cyan-400 font-bold text-xs uppercase px-4 py-2.5 tracking-widest hover:bg-cyan-400 hover:text-black transition-all disabled:opacity-50"
             >
-              <RefreshCw size={14} className={isSyncing ? "animate-spin" : ""} />
-              {isSyncing ? "SCAN_EN_COURS..." : "Synchroniser GitHub"}
+              <RefreshCw size={14} className={isSyncing === "all" ? "animate-spin" : ""} />
+              {isSyncing === "all" ? "SCAN_EN_COURS..." : "Tout synchroniser"}
             </button>
             <button
               onClick={handleLogout}
@@ -309,6 +330,11 @@ export default function AdminPage() {
               <div className="space-y-2">
                 <label className="text-[10px] text-cyan-400 uppercase tracking-widest font-bold">Rapport de Mission (Description)</label>
                 <textarea name="description" required rows={4} value={formData.description} onChange={handleChange} className="w-full bg-black/50 border border-cyan-500/30 p-2 text-sm text-white focus:border-cyan-400 outline-none transition-all resize-none" />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] text-cyan-400 uppercase tracking-widest font-bold block">Sections détaillées (Analyse, Pourquoi, Limites...)</label>
+                <SectionsEditor sections={formData.sections} onChange={(sections) => setFormData({ ...formData, sections })} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

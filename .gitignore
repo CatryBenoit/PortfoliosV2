@@ -49,3 +49,6 @@ next-env.d.ts
 *.db-journal
 prisma/*.db
 prisma/*.db-journal
+
+# images uploadées depuis l'admin (sections de projet)
+prisma/uploads

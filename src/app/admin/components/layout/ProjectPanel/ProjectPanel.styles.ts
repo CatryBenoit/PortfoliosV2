@@ -29,6 +29,13 @@ export const PROJECT_STYLES = {
   techBadge: cx("inline-block bg-cyan-500 text-black text-[12px] px-3 py-1 font-black uppercase", GLOW.xs),
   descriptionText: "text-slate-100 text-sm leading-relaxed text-left font-medium",
 
+  // Sections libres (Analyse, Pourquoi, Limites...)
+  section: "space-y-3 border-t border-cyan-500/20 pt-5",
+  sectionTitle: "text-cyan-300 text-sm font-bold uppercase tracking-[0.2em] before:content-['>_'] before:text-cyan-500",
+  sectionText: "text-slate-200 text-sm leading-relaxed text-left whitespace-pre-line",
+  sectionImageLink: "block border border-cyan-500/30 hover:border-cyan-400 transition-all",
+  sectionImage: "w-full h-auto max-h-80 object-contain bg-black/40",
+
   // Zone d'action (Boutons du bas)
   actionGrid: "grid grid-cols-2 gap-4",
   btnSecondary: "flex items-center justify-center gap-2 bg-slate-800 border border-slate-500 py-3 text-[10px] text-white uppercase font-bold transition-all hover:bg-slate-700",

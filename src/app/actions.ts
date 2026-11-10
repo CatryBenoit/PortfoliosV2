@@ -147,7 +147,9 @@ export async function getAllProjectsForAdmin() {
 // Synchronise les dépôts GitHub publics vers des planètes. Le token GitHub ne
 // quitte jamais le serveur (avant : lu depuis NEXT_PUBLIC_GITHUB_TOKEN et donc
 // exposé dans le bundle JS envoyé à chaque visiteur).
-export async function syncGithubRepos() {
+// Mode "new" : importe uniquement les dépôts absents de la base, sans toucher
+// aux planètes existantes (utile pour ne pas écraser des modifs faites à la main).
+export async function syncGithubRepos(mode: "all" | "new" = "all") {
   if (!(await isAdminAuthenticated())) {
     return { data: null, error: "Non autorisé." };
   }
@@ -172,10 +174,16 @@ export async function syncGithubRepos() {
 
     let createdCount = 0;
     let updatedCount = 0;
+    let skippedCount = 0;
 
     for (const repo of repos) {
       const repoNameLower = repo.name.toLowerCase();
       const isAlreadyInDb = existingMap.has(repoNameLower);
+
+      if (mode === "new" && isAlreadyInDb) {
+        skippedCount++;
+        continue;
+      }
 
       let customTech = repo.language || "Markdown / Autre";
       let customColor = "#22d3ee";
@@ -259,7 +267,7 @@ export async function syncGithubRepos() {
       }
     }
 
-    return { data: { createdCount, updatedCount }, error: null };
+    return { data: { createdCount, updatedCount, skippedCount }, error: null };
   } catch (error) {
     console.error("Erreur de synchronisation GitHub :", error);
     return { data: null, error: "Échec de la synchronisation GitHub." };
