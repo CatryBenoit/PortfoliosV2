@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ImagePlus, Plus, Trash2, X } from "lucide-react";
 
 import { newSection, SECTION_PRESETS, type ProjectSection } from "@/app/lib/sections";
+import MarkdownField from "../MarkdownField/MarkdownField";
 
 interface SectionsEditorProps {
   sections: ProjectSection[];
@@ -83,12 +84,11 @@ export default function SectionsEditor({ sections, onChange }: SectionsEditorPro
             </button>
           </div>
 
-          <textarea
+          <MarkdownField
             value={section.content}
-            onChange={(e) => update(section.id, () => ({ content: e.target.value }))}
+            onChange={(content) => update(section.id, () => ({ content }))}
             rows={5}
-            placeholder="Contenu… (laissez une ligne vide pour créer un nouveau paragraphe)"
-            className="w-full bg-black/50 border border-cyan-500/30 p-2 text-sm text-white focus:border-cyan-400 outline-none transition-all resize-y"
+            placeholder="Contenu en Markdown… (ligne vide = nouveau paragraphe)"
           />
 
           {section.images.length > 0 && (

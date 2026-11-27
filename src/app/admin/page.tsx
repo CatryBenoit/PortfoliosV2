@@ -7,6 +7,7 @@ import { FaGithub } from "react-icons/fa";
 import { createOrUpdateProject, checkAdminSession, adminLogin, adminLogout, syncGithubRepos, getAllProjectsForAdmin, recalculateOrbits, deleteProject } from "@/app/actions";
 import { parseSections, serializeSections, type ProjectSection } from "@/app/lib/sections";
 import SectionsEditor from "./components/SectionsEditor/SectionsEditor";
+import MarkdownField from "./components/MarkdownField/MarkdownField";
 
 type ProjectRow = {
   id: number;
@@ -379,8 +380,15 @@ export default function AdminPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] text-cyan-400 uppercase tracking-widest font-bold">Rapport de Mission (Description)</label>
-                <textarea name="description" required rows={4} value={formData.description} onChange={handleChange} className="w-full bg-black/50 border border-cyan-500/30 p-2 text-sm text-white focus:border-cyan-400 outline-none transition-all resize-none" />
+                <label className="text-[10px] text-cyan-400 uppercase tracking-widest font-bold">Rapport de Mission (Description — Markdown)</label>
+                <MarkdownField
+                  name="description"
+                  required
+                  rows={6}
+                  value={formData.description}
+                  onChange={(description) => setFormData((f) => ({ ...f, description }))}
+                  placeholder="Markdown supporté : **gras**, listes, liens, titres, `code`…"
+                />
               </div>
 
               <div className="space-y-2">

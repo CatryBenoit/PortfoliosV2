@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, ChevronLeft, ChevronRight, X, Code, ExternalLink, Maximize2, Minimize2 } from "lucide-react";
 import { parseSections } from "@/app/lib/sections";
+import Markdown from "../Markdown/Markdown";
 import ImageLightbox, { type LightboxImage } from "./ImageLightbox";
 import { PROJECT_STYLES as S } from "./ProjectPanel.styles";
 
@@ -102,21 +103,14 @@ export default function ProjectPanel({ project, onClose, onNext, onPrev, expande
 
         <div>
           <span className={S.sectionLabel}>Logs_Description</span>
-          <p className={`${S.descriptionText} ${textSize}`}>
-            {project.description}
-          </p>
+          <Markdown className={`${S.descriptionText} ${textSize}`}>{project.description || ""}</Markdown>
         </div>
 
         {/* SECTIONS LIBRES (Analyse, Pourquoi, Limites...) */}
         {sections.map((section) => (
           <section key={section.id} className={S.section}>
             {section.title && <h3 className={`${S.sectionTitle} ${textSize}`}>{section.title}</h3>}
-            {section.content
-              .split(/\n\s*\n/)
-              .filter((paragraph) => paragraph.trim())
-              .map((paragraph, i) => (
-                <p key={i} className={`${S.sectionText} ${textSize}`}>{paragraph}</p>
-              ))}
+            {section.content.trim() && <Markdown className={`${S.sectionText} ${textSize}`}>{section.content}</Markdown>}
             {section.images.length > 0 && (
               <div className={section.images.length === 1 ? S.sectionImagesSingle : expanded ? S.sectionImagesGridExpanded : S.sectionImagesGrid}>
                 {section.images.map((url, i) => (

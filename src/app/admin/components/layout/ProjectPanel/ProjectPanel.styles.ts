@@ -35,12 +35,13 @@ export const PROJECT_STYLES = {
   contentWrapper: "space-y-6 mb-8",
   sectionLabel: "text-[11px] text-cyan-400/70 block mb-2 uppercase tracking-widest font-bold",
   techBadge: cx("inline-block bg-cyan-500 text-black text-[12px] px-3 py-1 font-black uppercase", GLOW.xs),
-  descriptionText: "text-slate-100 text-sm leading-relaxed text-left font-medium",
+  // Appliqués sur la racine du rendu Markdown (voir Markdown.styles.ts).
+  descriptionText: "text-slate-100 font-medium",
 
   // Sections libres (Analyse, Pourquoi, Limites...)
   section: "space-y-3 border-t border-cyan-500/20 pt-5",
   sectionTitle: "text-cyan-300 text-sm font-bold uppercase tracking-[0.2em] before:content-['>_'] before:text-cyan-500",
-  sectionText: "text-slate-200 text-sm leading-relaxed text-left whitespace-pre-line",
+  sectionText: "text-slate-200",
   // Une image seule prend toute la largeur ; plusieurs passent en grille de miniatures.
   sectionImagesSingle: "block",
   sectionImagesGrid: "grid grid-cols-2 gap-2",

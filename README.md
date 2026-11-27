@@ -15,7 +15,7 @@ Portfolio personnel en 3D sur le thème spatial : chaque projet est une planète
 
 - **Scène 3D interactive** (Three.js / React Three Fiber) : navigation à la souris, sélection de planète, caméra qui suit l'orbite, effet hyperespace lors des changements de système.
 - **HUD spatial** : filtre par technologie, sélecteur de planètes, panneau de compétences, formulaire de contact (avec jusqu'à 3 pièces jointes), bouton de téléchargement du CV.
-- **Panneau projet** : sections détaillées avec images, visionneuse plein écran (flèches ← →, Échap) et mode lecture qui centre le panneau en grand.
+- **Panneau projet** : description et sections rédigées en **Markdown** (titres, listes, liens, tableaux, code… avec onglet Aperçu dans l'admin ; le HTML brut n'est jamais interprété), sections détaillées avec images, visionneuse plein écran (flèches ← →, Échap) et mode lecture qui centre le panneau en grand.
 - **Orbites sans collision** : chaque planète reçoit son propre couloir d'orbite, calculé à partir de sa taille et de celle de sa lune ; le rayon saisi dans l'admin ne sert qu'à l'ordre (plus petit = plus proche du soleil). Les orbites des planètes **visibles** sont recalculées et enregistrées, système par système, après chaque enregistrement ou synchro GitHub (bouton « Recalculer les orbites » pour forcer).
 - **Accessibilité** : mode épilepsie (désactive l'effet hyperespace) et mode dyslexie (police plus lisible), persistés en `localStorage`.
 - **Panneau admin** (`/admin`, protégé par mot de passe) :
